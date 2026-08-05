@@ -1,59 +1,57 @@
 # hlviewer-kz
 
-Fork of [hlviewer.js](https://github.com/skyrim/hlviewer.js) (MIT, Stefan Stojković) with native **KRP** (`.krpz`) replay support for the cs16kz plugin.
+JavaScript library for viewing GoldSrc maps and playing replays entirely in the browser.
 
-Upstream demo: [hlviewer.js live demo](http://skyrim.github.io/hlviewer.js)
+This is a fork maintained by [kreedz.com](https://kreedz.com), based on [hlviewer.js](https://github.com/skyrim/hlviewer.js) by Stefan Stojković (MIT). Source: [github.com/kreedzcom/hlviewer.js](https://github.com/kreedzcom/hlviewer.js). It adds native **KRPZ** (`.krpz`) replay support for the [cs16kz](https://github.com/nquinquenel/cs16kz) KZ plugin and [kz-global-api](https://github.com/nquinquenel/kz-global-api).
 
-## KRPZ replay loading
-
-```javascript
-hlv.load('some_file.krpz')           // extension-based (local / static hosting)
-hlv.loadKrpzStream('/viewer/replay/stream/<token>')  // opaque URL (no .krpz in path)
-hlv.loadKrpzFromBuffer(arrayBuffer)    // prefetched bytes
-```
-
-See [docs/KRPZ_Format.md](docs/KRPZ_Format.md) for format details and [NOTICES.md](NOTICES.md) for upstream attribution.
-
----
-
-# [hlviewer.js](http://skyrim.github.io/hlviewer.js)
-
-HLViewer is a simple to use javascript library for viewing maps  
-and playing replays of GoldSrc engine based games entirely in browser.
-
-## Demo ##
-
-You can check out the live demo [here](http://skyrim.github.io/hlviewer.js)
-
-## Screenshot ##
+Upstream live demo: [skyrim.github.io/hlviewer.js](http://skyrim.github.io/hlviewer.js)
 
 ![Screenshot](res/screenshot.jpg)
 
-## Example Usage ##
+## Supported formats
 
-Download the library from __dist__ directory and include it in your html.
-```html
-<link rel="stylesheet" href="your/path/to/hlviewer.style">
-<script src="your/path/to/hlviewer.min.js"></script>
-```
-or use a CDN
-```html
-<link rel="stylesheet" href="https://unpkg.com/hlviewer.js@0.8.3/dist/hlviewer.js.css">
-<script src="https://unpkg.com/hlviewer.js@0.8.3/dist/hlviewer.min.js"></script>
+| Extension | Description |
+|-----------|-------------|
+| `.dem` | GoldSrc demo replays (original hlviewer.js behaviour) |
+| `.krpz` | KZ KRPZ replays — zstd-compressed, column-major body from cs16kz |
+| `.bsp` | Map-only viewing |
+
+Both `.dem` and `.krpz` use the same playback engine after parsing. KRPZ replays do not embed audio; footstep sounds are synthesized from movement data.
+
+## Installation
+
+Build from source:
+
+```bash
+npm install
+npm run build
 ```
 
-Create a target element where viewer will later be created.  
-Width and height MUST be set.
+Include the built files from `dist/`:
+
+```html
+<link rel="stylesheet" href="path/to/hlviewer-kz.css">
+<script src="path/to/hlviewer.min.js"></script>
+```
+
+Or link the package from a local path / private registry (used by [kreedz.com](https://kreedz.com)):
+
+```json
+"hlviewer-kz": "file:../hlviewer.js"
+```
+
+## Quick start
+
+Create a container with explicit width and height:
 
 ```html
 <div id="hlv-target" style="width:800px; height:600px"></div>
 ```
 
-This code will initialize the state.
+Initialize the viewer with asset paths:
 
 ```javascript
-var hlv = HLViewer.init('#hlv-target', {
-  // paths where files are stored on your server
+const hlv = HLViewer.init('#hlv-target', {
   paths: {
     base:    '/',
     replays: 'res/replays',
@@ -61,21 +59,64 @@ var hlv = HLViewer.init('#hlv-target', {
     wads:    'res/wads',
     skies:   'res/skies',
     sounds:  'res/sounds'
-  }
+  },
+  replayCameraMode: 'pov' // 'pov' (first person) or 'entity' (third person)
 })
 ```
 
-This will load both the replay and the map of that replay (and wad files).
+Load a replay or map by extension:
 
 ```javascript
-hlv.load('some_file.dem')
-hlv.load('some_file.krpz') // KZ KRPZ replays from cs16kz
+hlv.load('some_file.dem')   // GoldSrc demo
+hlv.load('some_file.krpz')  // KZ KRPZ replay
+hlv.load('some_map.bsp')    // map only
 ```
 
-See [docs/KRPZ_Format.md](docs/KRPZ_Format.md) for KRPZ replay requirements (footstep sounds on the sounds path, optional `replayCameraMode` config).
+## KRPZ streaming API
 
-This will only load the map (and wad files).
+For server-side replay delivery (e.g. kreedz.com), bytes can be loaded without a `.krpz` filename in the URL:
 
 ```javascript
-hlv.load('some_file.bsp')
+// Opaque stream URL (token-based, no file extension exposed)
+hlv.loadKrpzStream('/viewer/replay/stream/<token>')
+
+// Prefetched ArrayBuffer (e.g. after a session POST)
+hlv.loadKrpzFromBuffer(arrayBuffer)
 ```
+
+On load, the viewer emits a `krpzmetadata` event with `playerName` and `mapName` parsed from the replay header.
+
+## KRPZ asset requirements
+
+When playing `.krpz` files you need:
+
+- **Map BSP** — `{mapName}.bsp` on the configured maps path (name comes from the replay header)
+- **WADs / skies** — same as for `.dem`, depending on the map (embedded textures may avoid WADs)
+- **Footstep sounds** — `player/pl_step1.wav` … `pl_step4.wav` on the sounds path (synthesized during playback)
+
+See [docs/KRPZ_Format.md](docs/KRPZ_Format.md) for format details and camera options.
+
+## Local development
+
+Place test assets under `res/` (gitignored). Then:
+
+```bash
+npm run dev    # Vite dev server — open index.html demo
+npm test       # vitest (KRPZ codec tests)
+npm run build  # tsc + vite library build → dist/
+```
+
+The dev server returns real 404s for missing `/res/*` files so failed asset loads do not block playback.
+
+## Documentation
+
+| File | Contents |
+|------|----------|
+| [docs/KRPZ_Format.md](docs/KRPZ_Format.md) | KRPZ playback behaviour, config, parser layout |
+| [NOTICES.md](NOTICES.md) | Upstream and dependency attribution |
+
+Binary format specification: [cs16kz replay format](https://github.com/nquinquenel/cs16kz/blob/main/docs/replay-format.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE). Fork modifications are © kreedz.com; original hlviewer.js © Stefan Stojković.
