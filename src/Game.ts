@@ -168,7 +168,7 @@ export class Game {
     this.loader.loadKrpzStream(url)
   }
 
-  loadKrpzFromBuffer(buffer: ArrayBuffer) {
+  loadKrpzFromBuffer(buffer: ArrayBufferLike) {
     this.events.emit('loadstart')
     this.loader.loadKrpzFromBuffer(buffer)
   }

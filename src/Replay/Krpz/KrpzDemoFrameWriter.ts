@@ -93,8 +93,8 @@ export const writeSoundFrame = (sound: DemoSoundFrame): Uint8Array => {
   writer.writeNstr(sound.sample, 64)
   writer.writeF32(1)
   writer.writeF32(sound.volume)
-  writer.writeI32(0)
-  writer.writeF32(1)
+  writer.writeU32(0)
+  writer.writeI32(100)
   return writer.toUint8Array()
 }
 

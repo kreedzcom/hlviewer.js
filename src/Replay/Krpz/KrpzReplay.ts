@@ -44,7 +44,7 @@ const buildCamera = (frame: KrpzFrame, mode: KrpzCameraMode): DemoCamera => {
 }
 
 export class KrpzReplay {
-  static parse(buffer: ArrayBuffer, cameraMode: KrpzCameraMode = 'pov') {
+  static parse(buffer: ArrayBufferLike, cameraMode: KrpzCameraMode = 'pov') {
     const fileBytes = new Uint8Array(buffer)
     const { frames, header, error } = decodeKrpzFile(fileBytes)
 

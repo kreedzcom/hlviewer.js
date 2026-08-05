@@ -279,13 +279,13 @@ export class Loader {
     await this.finishKrpzLoad(buffer, url)
   }
 
-  loadKrpzFromBuffer(buffer: ArrayBuffer) {
+  loadKrpzFromBuffer(buffer: ArrayBufferLike) {
     this.replay = new LoadItemReplay('krpz-buffer')
     this.events.emit('loadstart', this.replay)
     return this.finishKrpzLoad(buffer, 'krpz-buffer')
   }
 
-  private async finishKrpzLoad(buffer: ArrayBuffer, label: string) {
+  private async finishKrpzLoad(buffer: ArrayBufferLike, label: string) {
     if (!this.replay) {
       return
     }

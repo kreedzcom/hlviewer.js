@@ -15,7 +15,7 @@ export class Reader {
   data: DataView
   offset: number
 
-  constructor(data: ArrayBuffer) {
+  constructor(data: ArrayBufferLike) {
     this.data = new DataView(data)
     this.offset = 0
   }
@@ -88,7 +88,7 @@ export class Reader {
     let t = this.ub()
     let r = ''
     while (t !== 0) {
-      r += String.fromCharCode(t)
+      r += String.fromCodePoint(t)
       t = this.ub()
     }
 
@@ -109,7 +109,7 @@ export class Reader {
         break
       }
 
-      r += String.fromCharCode(charCode)
+      r += String.fromCodePoint(charCode)
     }
 
     if (n !== 0) {

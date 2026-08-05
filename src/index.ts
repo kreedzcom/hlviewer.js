@@ -1,6 +1,6 @@
 import { Game } from './Game'
 import { Config } from './Config'
-import { PlayerInterface } from './PlayerInterface/index'
+import { PlayerInterface } from './PlayerInterface'
 
 declare const VERSION: string
 
@@ -21,7 +21,7 @@ class HLV {
     this.game.loadKrpzStream(url)
   }
 
-  loadKrpzFromBuffer(buffer: ArrayBuffer) {
+  loadKrpzFromBuffer(buffer: ArrayBufferLike) {
     this.game.loadKrpzFromBuffer(buffer)
   }
 
