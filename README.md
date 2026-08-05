@@ -16,7 +16,7 @@ Upstream live demo: [skyrim.github.io/hlviewer.js](http://skyrim.github.io/hlvie
 | `.krpz` | KZ KRPZ replays — zstd-compressed, column-major body from cs16kz |
 | `.bsp` | Map-only viewing |
 
-Both `.dem` and `.krpz` use the same playback engine after parsing. KRPZ replays do not embed audio; footstep sounds are synthesized from movement data.
+Both `.dem` and `.krpz` use the same playback engine after parsing. KRPZ replays do not embed audio; **footstep sounds are synthesized** during playback using the same logic as [`kz_replay_pb.cpp`](https://github.com/kreedzcom/cs16kz/blob/main/src/kz_replay_pb.cpp) in the cs16kz plugin (ground + speed threshold, jump-hold reset, `plr_sound` cooldown, alternating `pl_step1`–`pl_step4`).
 
 ## Installation
 
@@ -102,7 +102,7 @@ Place test assets under `res/` (gitignored). Then:
 
 ```bash
 npm run dev    # Vite dev server — open index.html demo
-npm test       # vitest (KRPZ codec tests)
+npm test       # vitest (KRPZ codec + footstep tests)
 npm run build  # tsc + vite library build → dist/
 ```
 
