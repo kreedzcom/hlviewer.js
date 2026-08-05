@@ -1,3 +1,5 @@
+import type { KrpzCameraMode } from './Replay/Krpz/KrpzTypes'
+
 type ConfigPaths = {
   base: string
   replays: string
@@ -5,6 +7,11 @@ type ConfigPaths = {
   wads: string
   skies: string
   sounds: string
+}
+
+type ConfigOptions = {
+  paths: ConfigPaths
+  replayCameraMode?: KrpzCameraMode
 }
 
 export class Config {
@@ -18,7 +25,8 @@ export class Config {
           wads: `${params}/wads`,
           skies: `${params}/skies`,
           sounds: `${params}/sounds`
-        }
+        },
+        replayCameraMode: 'pov'
       })
     }
 
@@ -30,14 +38,17 @@ export class Config {
         wads: (params?.paths?.wads) || '/wads',
         skies: (params?.paths?.skies) || '/skies',
         sounds: (params?.paths?.sounds) || '/sounds'
-      }
+      },
+      replayCameraMode: params?.replayCameraMode === 'entity' ? 'entity' : 'pov'
     })
   }
 
-  private paths: ConfigPaths
+  private readonly paths: ConfigPaths
+  private readonly replayCameraMode: KrpzCameraMode
 
-  constructor(params: { paths: ConfigPaths }) {
+  constructor(params: ConfigOptions) {
     this.paths = { ...params.paths }
+    this.replayCameraMode = params.replayCameraMode ?? 'pov'
   }
 
   getBasePath() {
@@ -57,5 +68,9 @@ export class Config {
   }
   getSoundsPath() {
     return this.paths.sounds
+  }
+
+  getReplayCameraMode() {
+    return this.replayCameraMode
   }
 }

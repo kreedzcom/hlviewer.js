@@ -7,7 +7,7 @@ declare const VERSION: string
 class HLV {
   public static readonly VERSION = VERSION
 
-  private game: Game
+  private readonly game: Game
 
   constructor(game: Game) {
     this.game = game
@@ -15,6 +15,14 @@ class HLV {
 
   load(name: string) {
     this.game.load(name)
+  }
+
+  loadKrpzStream(url: string) {
+    this.game.loadKrpzStream(url)
+  }
+
+  loadKrpzFromBuffer(buffer: ArrayBuffer) {
+    this.game.loadKrpzFromBuffer(buffer)
   }
 
   setTitle(title: string) {
@@ -49,6 +57,6 @@ export namespace HLViewer {
   }
 }
 
-if (typeof window !== 'undefined') {
-  Object.assign(window, { HLViewer })
+if (globalThis.window !== undefined) {
+  Object.assign(globalThis, { HLViewer })
 }

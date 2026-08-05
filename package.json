@@ -1,7 +1,7 @@
 {
-  "name": "hlviewer.js",
-  "version": "0.8.5",
-  "description": "View GoldSrc maps and replays in browser",
+  "name": "hlviewer-kz",
+  "version": "1.0.0-krpz.0",
+  "description": "GoldSrc map viewer with KZ KRPZ (.krpz) replay support — fork of hlviewer.js",
   "keywords": [
     "hlviewer",
     "half-life",
@@ -23,19 +23,21 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build"
+    "build": "tsc && vite build",
+    "test": "vitest run"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/skyrim/hlviewer.js.git"
   },
-  "author": "Stefan Stojkovic <skyrim@live.com> (https://stoikos.io)",
+  "author": "Kreedz (fork based on hlviewer.js by Stefan Stojkovic)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/skyrim/hlviewer.js/issues"
   },
   "homepage": "https://skyrim.github.io/hlviewer.js",
   "dependencies": {
+    "fzstd": "^0.1.1",
     "gl-matrix": "^3.4.4",
     "nanoevents": "^9.0.0",
     "solid-js": "^1.9.13"
@@ -45,6 +47,7 @@
     "pngjs": "^7.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.1.0",
-    "vite-plugin-solid": "^2.11.12"
+    "vite-plugin-solid": "^2.11.12",
+    "vitest": "^4.1.10"
   }
 }

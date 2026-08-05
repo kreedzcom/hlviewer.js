@@ -6,6 +6,8 @@ import type { Config } from './Config'
 import { Tga } from './Parsers/Tga'
 import { Wad } from './Parsers/Wad'
 import { Replay } from './Replay/Replay'
+import { KrpzReplay } from './Replay/Krpz/KrpzReplay'
+import { KRPZ_FOOTSTEP_SOUND_NAMES } from './Replay/Krpz/KrpzFootsteps'
 import { Sprite } from './Parsers/Sprite'
 import { xhr, type ProgressCallback } from './Xhr'
 import { BspParser } from './Parsers/BspParser'
@@ -131,27 +133,27 @@ export class Loader {
       return
     }
 
-    for (let i = 0; i < this.skies.length; ++i) {
-      if (this.skies[i].isLoading()) {
+    for (const element of this.skies) {
+      if (element.isLoading()) {
         return
       }
     }
 
-    for (let i = 0; i < this.wads.length; ++i) {
-      if (this.wads[i].isLoading()) {
+    for (const element of this.wads) {
+      if (element.isLoading()) {
         return
       }
     }
 
-    for (let i = 0; i < this.sounds.length; ++i) {
-      if (this.sounds[i].isLoading()) {
+    for (const element of this.sounds) {
+      if (element.isLoading()) {
         return
       }
     }
 
     const sprites = Object.entries(this.sprites)
-    for (let i = 0; i < sprites.length; ++i) {
-      if (sprites[i][1].isLoading()) {
+    for (const element of sprites) {
+      if (element[1].isLoading()) {
         return
       }
     }
@@ -163,6 +165,8 @@ export class Loader {
     const extension = extname(name)
     if (extension === '.dem') {
       this.loadReplay(name)
+    } else if (extension === '.krpz') {
+      this.loadKrpzReplay(name)
     } else if (extension === '.bsp') {
       this.loadMap(name)
     } else {
@@ -214,6 +218,102 @@ export class Loader {
     this.checkStatus()
   }
 
+  async loadKrpzReplay(name: string) {
+    this.replay = new LoadItemReplay(name)
+    this.events.emit('loadstart', this.replay)
+
+    const progressCallback: ProgressCallback = (_1, progress) => {
+      if (this.replay) {
+        this.replay.progress = progress
+      }
+
+      this.events.emit('progress', this.replay)
+    }
+
+    const replayPath = this.config.getReplaysPath()
+    const buffer = await xhr(`${replayPath}/${name}`, {
+      method: 'GET',
+      isBinary: true,
+      progressCallback
+    }).catch((err: any) => {
+      if (this.replay) {
+        this.replay.error()
+      }
+      this.events.emit('error', err, this.replay)
+    })
+
+    if (this.replay.isError()) {
+      return
+    }
+
+    await this.finishKrpzLoad(buffer, name)
+  }
+
+  async loadKrpzStream(url: string) {
+    this.replay = new LoadItemReplay(url)
+    this.events.emit('loadstart', this.replay)
+
+    const progressCallback: ProgressCallback = (_1, progress) => {
+      if (this.replay) {
+        this.replay.progress = progress
+      }
+
+      this.events.emit('progress', this.replay)
+    }
+
+    const buffer = await xhr(url, {
+      method: 'GET',
+      isBinary: true,
+      progressCallback
+    }).catch((err: any) => {
+      if (this.replay) {
+        this.replay.error()
+      }
+      this.events.emit('error', err, this.replay)
+    })
+
+    if (this.replay?.isError()) {
+      return
+    }
+
+    await this.finishKrpzLoad(buffer, url)
+  }
+
+  loadKrpzFromBuffer(buffer: ArrayBuffer) {
+    this.replay = new LoadItemReplay('krpz-buffer')
+    this.events.emit('loadstart', this.replay)
+    return this.finishKrpzLoad(buffer, 'krpz-buffer')
+  }
+
+  private async finishKrpzLoad(buffer: ArrayBuffer, label: string) {
+    if (!this.replay) {
+      return
+    }
+
+    try {
+      const replay = KrpzReplay.parse(buffer, this.config.getReplayCameraMode())
+      this.replay.done(replay)
+
+      this.loadMap(`${replay.maps[0].name}.bsp`)
+
+      for (let i = 0; i < KRPZ_FOOTSTEP_SOUND_NAMES.length; i++) {
+        this.loadSound(KRPZ_FOOTSTEP_SOUND_NAMES[i], i + 1)
+      }
+
+      this.events.emit('krpzmetadata', {
+        label,
+        playerName: replay.playerName,
+        mapName: replay.maps[0].name
+      })
+
+      this.events.emit('load', this.replay)
+      this.checkStatus()
+    } catch (err) {
+      this.replay.error()
+      this.events.emit('error', err, this.replay)
+    }
+  }
+
   async loadMap(name: string) {
     this.map = new LoadItemBsp(name)
     this.events.emit('loadstart', this.map)
@@ -243,35 +343,42 @@ export class Loader {
       return
     }
 
-    const map = BspParser.parse(name, buffer)
-    this.map.done(map)
+    try {
+      const map = BspParser.parse(name, buffer)
+      this.map.done(map)
 
-    map.entities
-      .map((e: any) => {
-        if (typeof e.model === 'string' && e.model.indexOf('.spr') > -1) {
-          return e.model as string
-        }
-        return undefined
-      })
-      .filter((a: string | undefined, pos: number, arr: (string | undefined)[]) => a && arr.indexOf(a) === pos)
-      .map((a) => a && this.loadSprite(a))
+      map.entities
+        .map((e: any) => {
+          if (typeof e.model === 'string' && e.model.includes('.spr')) {
+            return e.model as string
+          }
+          return undefined
+        })
+        .filter((a: string | undefined, pos: number, arr: (string | undefined)[]) => a && arr.indexOf(a) === pos)
+        .map((a) => a && this.loadSprite(a))
 
-    const skyname = map.entities[0].skyname
-    if (skyname) {
-      const sides = ['bk', 'dn', 'ft', 'lf', 'rt', 'up']
-      sides.map((a) => `${skyname}${a}`).map((a) => this.loadSky(a))
+      const worldspawn = map.entities.find((e: any) => e.classname === 'worldspawn') ?? map.entities[0]
+      const skyname = worldspawn?.skyname
+      if (skyname) {
+        const sides = ['bk', 'dn', 'ft', 'lf', 'rt', 'up']
+        sides.map((a) => `${skyname}${a}`).map((a) => this.loadSky(a))
+      }
+
+      if (map.textures.some((a) => a.isExternal) && worldspawn?.wad) {
+        const wads = Array.isArray(worldspawn.wad) ? worldspawn.wad : [worldspawn.wad]
+        const wadPromises = wads.map((w: string) => this.loadWad(w))
+        await Promise.all(wadPromises)
+      }
+
+      this.events.emit('load', this.map)
+      this.checkStatus()
+    } catch (err) {
+      if (this.map) {
+        this.map.error()
+      }
+      this.events.emit('error', err, this.map)
+      this.checkStatus()
     }
-
-    // check if there is at least one missing texture
-    // if yes then load wad files (textures should be there)
-    if (map.textures.find((a) => a.isExternal)) {
-      const wads = map.entities[0].wad
-      const wadPromises = wads.map((w: string) => this.loadWad(w))
-      await Promise.all(wadPromises)
-    }
-
-    this.events.emit('load', this.map)
-    this.checkStatus()
   }
 
   async loadSprite(name: string) {
@@ -329,9 +436,15 @@ export class Loader {
       return
     }
 
-    const skyImage = Tga.parse(buffer, name)
-    item.done(skyImage)
-    this.events.emit('load', item)
+    try {
+      const skyImage = Tga.parse(buffer, name)
+      item.done(skyImage)
+      this.events.emit('load', item)
+    } catch (err) {
+      item.error()
+      this.events.emit('error', err, item)
+    }
+
     this.checkStatus()
   }
 
@@ -363,7 +476,8 @@ export class Loader {
     const wad = Wad.parse(buffer)
     wadItem.done(wad)
 
-    if (!this.map || !this.map.data) {
+    if (!this.map?.data) {
+      this.checkStatus()
       return
     }
 
@@ -371,7 +485,7 @@ export class Loader {
     const cmp = (a: any, b: any) => a.toLowerCase() === b.toLowerCase()
     for (const entry of wad.entries) {
       if (entry.type !== 'texture') {
-        return
+        continue
       }
 
       for (const texture of map.textures) {
@@ -419,6 +533,10 @@ export class Loader {
     })
 
     if (!data || sound.isError()) {
+      if (!sound.isError()) {
+        sound.error()
+      }
+      this.checkStatus()
       return
     }
 

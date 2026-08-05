@@ -1,4 +1,5 @@
 .vscode/
+.idea/
 .awcache/
 node_modules/
 dist/

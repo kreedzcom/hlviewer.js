@@ -134,9 +134,9 @@ export class Game {
     document.addEventListener('touchcancel', this.onTouchEnd, false)
     document.addEventListener('touchmove', this.onTouchMove, false)
     document.addEventListener('mousemove', this.onMouseMove, false)
-    window.addEventListener('keydown', this.keyDown)
-    window.addEventListener('keyup', this.keyUp)
-    window.addEventListener('visibilitychange', this.onVisibilityChange)
+    globalThis.addEventListener('keydown', this.keyDown)
+    globalThis.addEventListener('keyup', this.keyUp)
+    globalThis.addEventListener('visibilitychange', this.onVisibilityChange)
 
     this.canvas = params.canvas
     this.camera = Camera.init(this.canvas.width / this.canvas.height)
@@ -161,6 +161,16 @@ export class Game {
   load(name: string) {
     this.events.emit('loadstart')
     this.loader.load(name)
+  }
+
+  loadKrpzStream(url: string) {
+    this.events.emit('loadstart')
+    this.loader.loadKrpzStream(url)
+  }
+
+  loadKrpzFromBuffer(buffer: ArrayBuffer) {
+    this.events.emit('loadstart')
+    this.loader.loadKrpzFromBuffer(buffer)
   }
 
   changeMap(map: Bsp) {
@@ -215,47 +225,54 @@ export class Game {
   }
 
   onLoadAll = (loader: Loader) => {
-    if (loader?.replay) {
-      this.changeReplay(loader.replay.data)
-      this.changeMode(PlayerMode.REPLAY)
-    }
+    try {
+      if (loader?.replay?.data) {
+        this.changeReplay(loader.replay.data)
+        this.changeMode(PlayerMode.REPLAY)
+      }
 
-    if (!loader.map || !loader.map.data) {
-      return
-    }
+      if (!loader.map?.data) {
+        return
+      }
 
-    const map = loader.map.data
-    const skies = loader.skies
-    let skiesValid = true
-    for (const sky of skies) {
-      skiesValid = skiesValid && sky.isDone()
-    }
-    if (skiesValid) {
+      const map = loader.map.data
+      const skies = loader.skies
+      let skiesValid = true
       for (const sky of skies) {
-        if (sky.data) {
-          map.skies.push(sky.data)
+        skiesValid = skiesValid && sky.isDone()
+      }
+      if (skiesValid) {
+        for (const sky of skies) {
+          if (sky.data) {
+            map.skies.push(sky.data)
+          }
         }
       }
-    }
 
-    // add sprites
-    for (const [name, item] of Object.entries(loader.sprites)) {
-      if (item.data) {
-        map.sprites[name] = item.data
-      }
-    }
-
-    if (loader.sounds.length > 0) {
-      for (const sound of loader.sounds) {
-        if (sound.data) {
-          this.sounds.push(sound.data)
+      for (const [name, item] of Object.entries(loader.sprites)) {
+        if (item.data) {
+          map.sprites[name] = item.data
         }
       }
+
+      if (loader.sounds.length > 0) {
+        for (const sound of loader.sounds) {
+          if (sound.data) {
+            this.sounds.push(sound.data)
+          }
+        }
+      }
+
+      this.changeMap(map)
+    } catch (err) {
+      console.error('Failed to finalize replay load', err)
+      this.events.emit('error', err)
+    } finally {
+      this.events.emit('load', loader)
+      if (this.mode === PlayerMode.REPLAY) {
+        this.player.play()
+      }
     }
-
-    this.changeMap(map)
-
-    this.events.emit('load', loader)
   }
 
   draw = () => {

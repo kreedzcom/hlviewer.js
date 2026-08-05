@@ -1,3 +1,21 @@
+# hlviewer-kz
+
+Fork of [hlviewer.js](https://github.com/skyrim/hlviewer.js) (MIT, Stefan Stojković) with native **KRP** (`.krpz`) replay support for the cs16kz plugin.
+
+Upstream demo: [hlviewer.js live demo](http://skyrim.github.io/hlviewer.js)
+
+## KRPZ replay loading
+
+```javascript
+hlv.load('some_file.krpz')           // extension-based (local / static hosting)
+hlv.loadKrpzStream('/viewer/replay/stream/<token>')  // opaque URL (no .krpz in path)
+hlv.loadKrpzFromBuffer(arrayBuffer)    // prefetched bytes
+```
+
+See [docs/KRPZ_Format.md](docs/KRPZ_Format.md) for format details and [NOTICES.md](NOTICES.md) for upstream attribution.
+
+---
+
 # [hlviewer.js](http://skyrim.github.io/hlviewer.js)
 
 HLViewer is a simple to use javascript library for viewing maps  
@@ -51,7 +69,10 @@ This will load both the replay and the map of that replay (and wad files).
 
 ```javascript
 hlv.load('some_file.dem')
+hlv.load('some_file.krpz') // KZ KRPZ replays from cs16kz
 ```
+
+See [docs/KRPZ_Format.md](docs/KRPZ_Format.md) for KRPZ replay requirements (footstep sounds on the sounds path, optional `replayCameraMode` config).
 
 This will only load the map (and wad files).
 
