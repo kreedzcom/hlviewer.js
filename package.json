@@ -1,6 +1,6 @@
 {
   "name": "hlviewer-kz",
-  "version": "1.0.0-krpz.0",
+  "version": "1.0.0",
   "description": "GoldSrc map viewer with KZ KRPZ (.krpz) replay support — fork of hlviewer.js",
   "keywords": [
     "hlviewer",
@@ -28,14 +28,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/skyrim/hlviewer.js.git"
+    "url": "git+https://github.com/kreedzcom/hlviewer.js.git"
   },
   "author": "Kreedz (fork based on hlviewer.js by Stefan Stojkovic)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/skyrim/hlviewer.js/issues"
+    "url": "https://github.com/kreedzcom/hlviewer.js/issues"
   },
-  "homepage": "https://skyrim.github.io/hlviewer.js",
+  "homepage": "https://github.com/kreedzcom/hlviewer.js",
   "dependencies": {
     "fzstd": "^0.1.1",
     "gl-matrix": "^3.4.4",
