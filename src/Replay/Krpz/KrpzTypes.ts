@@ -1,7 +1,8 @@
 export const KRP_MAGIC = 0x4b52502146494c45n
-export const KRP_CURRENT_VERSION = 1n
+export const KRP_CURRENT_VERSION = 2n
 export const KRP_HEADER_SIZE = 256
-export const KRP_FRAME_SIZE = 112
+export const KRP_FRAME_SIZE_V1 = 112
+export const KRP_FRAME_SIZE = 124
 export const KRP_MASK_SIZE = 16
 export const KRP_MASK_BLOCKS = 2
 
