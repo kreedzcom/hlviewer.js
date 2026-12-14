@@ -56,6 +56,8 @@ export type KrpzEntvars = {
 
 export type KrpzGlbvars = {
   frametime: number
+  gametime: number
+  realtime: bigint
 }
 
 export type KrpzFrame = {
@@ -80,6 +82,8 @@ export type KrpzHeader = {
   sizeFlags: number
   sizeData: number
   sizeEvents: number
+  communityName: string | null
+  runTimeMs: number | null
 }
 
 export enum KrpzError {

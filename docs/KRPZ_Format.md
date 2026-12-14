@@ -5,13 +5,19 @@ hlviewer.js can play **KRPZ** replays (`.krpz`) produced by the [cs16kz](https:/
 The canonical binary specification lives in the cs16kz repository:
 
 - [cs16kz/docs/replay-format.md](https://github.com/nquinquenel/cs16kz/blob/main/docs/replay-format.md)
-- [cs16kz/src/include/krp_format.h](https://github.com/nquinquenel/cs16kz/blob/main/src/include/krp_format.h)
+- [cs16kz/src/kz_global_api/include/krp_format.h](https://github.com/nquinquenel/cs16kz/blob/main/src/include/krp_format.h)
 
 ## Supported files
 
 | Extension | Description |
 |-----------|-------------|
 | `.krpz` | Column-major body, zstd-compressed (production replays) |
+
+The viewer accepts KRP v1 (112-byte frames) and v2 (124-byte frames).
+Both use a 256-byte header and 16-byte masks. The v2 header adds a community
+name and reported finish time in milliseconds. Each v2 frame appends game
+time in seconds and a monotonic microsecond counter. Playback still uses
+`frametime` so pauses and command bursts do not change the playback clock.
 
 ## Playback behavior
 
