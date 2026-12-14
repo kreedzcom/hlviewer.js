@@ -32,7 +32,7 @@ const makeFrame = (x: number, y: number, overrides: Partial<KrpzFrame['vars']> =
     fuser2: 0,
     ...overrides
   },
-  glb: { frametime: 0.01 }
+  glb: { frametime: 0.01, gametime: 0, realtime: 0n }
 })
 
 describe('KrpzFootsteps', () => {

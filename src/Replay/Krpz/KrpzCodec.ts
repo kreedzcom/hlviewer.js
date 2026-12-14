@@ -43,6 +43,18 @@ const readFixedString = (bytes: Uint8Array, offset: number, length: number): str
   return new TextDecoder().decode(bytes.subarray(offset, end))
 }
 
+// As in the API, invalid optional metadata does not invalidate a run.
+const readCommunity = (field: Uint8Array): string | null => {
+  const end = field.indexOf(0)
+  if (end <= 0) return null
+  try {
+    const name = new TextDecoder('utf-8', { fatal: true }).decode(field.subarray(0, end))
+    return /[\x00-\x1f\x7f-\x9f]/.test(name) ? null : name.trim() || null
+  } catch {
+    return null
+  }
+}
+
 export const parseHeader = (bytes: Uint8Array): KrpzHeader | null => {
   if (bytes.length < KRP_HEADER_SIZE) {
     return null
@@ -50,9 +62,10 @@ export const parseHeader = (bytes: Uint8Array): KrpzHeader | null => {
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 
+  const version = view.getBigUint64(8, true)
   return {
     magic: view.getBigUint64(0, true),
-    version: view.getBigUint64(8, true),
+    version,
     playerName: readFixedString(bytes, 16, 32),
     playerSteamid: readFixedString(bytes, 48, 35),
     mapName: readFixedString(bytes, 83, 64),
@@ -65,7 +78,9 @@ export const parseHeader = (bytes: Uint8Array): KrpzHeader | null => {
     sizeTypes: view.getUint32(173, true),
     sizeFlags: view.getUint32(177, true),
     sizeData: view.getUint32(181, true),
-    sizeEvents: view.getUint32(185, true)
+    sizeEvents: view.getUint32(185, true),
+    communityName: version === 2n ? readCommunity(bytes.subarray(189, 213)) : null,
+    runTimeMs: version === 2n ? view.getUint32(213, true) || null : null
   }
 }
 
@@ -114,7 +129,9 @@ export const parseFrameBytes = (frameBytes: Uint8Array): KrpzFrame => {
   }
 
   const glb: KrpzGlbvars = {
-    frametime: view.getFloat32(108, true)
+    frametime: view.getFloat32(108, true),
+    gametime: view.byteLength === KRP_FRAME_SIZE ? view.getFloat32(112, true) : 0,
+    realtime: view.byteLength === KRP_FRAME_SIZE ? view.getBigUint64(116, true) : 0n
   }
 
   return { cmd, vars, glb }
