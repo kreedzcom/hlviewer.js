@@ -303,7 +303,12 @@ export class Loader {
       this.events.emit('krpzmetadata', {
         label,
         playerName: replay.playerName,
-        mapName: replay.maps[0].name
+        mapName: replay.maps[0].name,
+        version: Number(replay.header.version),
+        communityName: replay.header.communityName,
+        runTimeMs: replay.header.runTimeMs,
+        checkpoints: replay.header.runCheckpoints,
+        teleports: replay.header.runTeleports
       })
 
       this.events.emit('load', this.replay)

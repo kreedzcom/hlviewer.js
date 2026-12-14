@@ -84,7 +84,20 @@ hlv.loadKrpzStream('/viewer/replay/stream/<token>')
 hlv.loadKrpzFromBuffer(arrayBuffer)
 ```
 
-On load, the viewer emits a `krpzmetadata` event with `playerName` and `mapName` parsed from the replay header.
+Subscribe before loading a KRP v1 or v2 replay. The callback runs once after
+each successful parse, before map and sound loading finishes.
+
+```javascript
+const unsubscribe = hlv.onKrpzMetadata(({ version, playerName, mapName,
+  communityName, runTimeMs, checkpoints, teleports }) => {
+  console.log(version, playerName, mapName, communityName, runTimeMs, checkpoints, teleports)
+})
+hlv.load('run.krpz')
+// Call unsubscribe() when the listener is no longer needed.
+```
+
+`communityName` and `runTimeMs` are null when unavailable, including for v1.
+The reported finish time is in milliseconds and can differ from playback duration.
 
 ## KRPZ asset requirements
 

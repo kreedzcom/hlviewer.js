@@ -2,6 +2,16 @@ import { Game } from './Game'
 import { Config } from './Config'
 import { PlayerInterface } from './PlayerInterface'
 
+export interface KrpzMetadata {
+  version: 1 | 2
+  playerName: string
+  mapName: string
+  communityName: string | null
+  runTimeMs: number | null
+  checkpoints: number
+  teleports: number
+}
+
 declare const VERSION: string
 
 class HLV {
@@ -23,6 +33,20 @@ class HLV {
 
   loadKrpzFromBuffer(buffer: ArrayBufferLike) {
     this.game.loadKrpzFromBuffer(buffer)
+  }
+
+  /** Subscribe before loading. The returned function removes this listener. */
+  onKrpzMetadata(callback: (metadata: KrpzMetadata) => void): () => void {
+    return this.game.loader.events.on('krpzmetadata', (metadata: KrpzMetadata) => {
+      // The internal event also has a label that may contain a private stream URL.
+      const { version, playerName, mapName, communityName, runTimeMs, checkpoints, teleports } = metadata
+      try {
+        callback({ version, playerName, mapName, communityName, runTimeMs, checkpoints, teleports })
+      } catch (error) {
+        // A consumer exception must not turn a successful parse into a load failure.
+        console.error('KRPZ metadata callback failed', error)
+      }
+    })
   }
 
   setTitle(title: string) {
