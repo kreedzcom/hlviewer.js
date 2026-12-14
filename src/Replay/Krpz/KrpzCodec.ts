@@ -2,6 +2,7 @@ import { decompress as zstdDecompressLib } from 'fzstd'
 import {
   KRP_CURRENT_VERSION,
   KRP_FRAME_SIZE,
+  KRP_FRAME_SIZE_V1,
   KRP_FRAMETYPE_DELTA,
   KRP_FRAMETYPE_EVENT,
   KRP_FRAMETYPE_KEYFRAME,
@@ -76,7 +77,7 @@ export const validateHeader = (bytes: Uint8Array): KrpzError => {
   if (header.magic !== KRP_MAGIC) {
     return KrpzError.BadMagic
   }
-  if (header.version !== KRP_CURRENT_VERSION) {
+  if (header.version !== 1n && header.version !== KRP_CURRENT_VERSION) {
     return KrpzError.BadVersion
   }
   return KrpzError.Ok
@@ -154,7 +155,8 @@ export const mapSections = (body: Uint8Array): { sections: KrpzSections | null; 
     return { sections: null, error: KrpzError.FirstFrameNotKeyframe }
   }
 
-  const colSizes = new Array<number>(KRP_FRAME_SIZE).fill(0)
+  const frameSize = header.version === 1n ? KRP_FRAME_SIZE_V1 : KRP_FRAME_SIZE
+  const colSizes = new Array<number>(frameSize).fill(0)
   let rows = 0
   let eventCount = 0
 
@@ -177,7 +179,7 @@ export const mapSections = (body: Uint8Array): { sections: KrpzSections | null; 
 
       for (let bit = 0; bit < 64; bit++) {
         const idx = block * 64 + bit
-        if (idx < KRP_FRAME_SIZE && (blockVal & (1n << BigInt(bit))) !== 0n) {
+        if (idx < frameSize && (blockVal & (1n << BigInt(bit))) !== 0n) {
           colSizes[idx]++
         }
       }
@@ -193,7 +195,7 @@ export const mapSections = (body: Uint8Array): { sections: KrpzSections | null; 
   }
 
   let totalData = 0
-  for (let i = 0; i < KRP_FRAME_SIZE; i++) {
+  for (let i = 0; i < frameSize; i++) {
     totalData += colSizes[i]
   }
   if (totalData !== header.sizeData) {
@@ -223,12 +225,13 @@ export type KrpzRecord = {
 
 export const forEachRecord = (sections: KrpzSections, onRecord: (record: KrpzRecord) => void): KrpzError => {
   const blockStreamSize = sections.header.sizeFlags / KRP_MASK_BLOCKS
-  const colCursors = new Array<number>(KRP_FRAME_SIZE).fill(0)
-  for (let i = 1; i < KRP_FRAME_SIZE; i++) {
+  const frameSize = sections.colSizes.length
+  const colCursors = new Array<number>(frameSize).fill(0)
+  for (let i = 1; i < frameSize; i++) {
     colCursors[i] = colCursors[i - 1] + sections.colSizes[i - 1]
   }
 
-  const frameBytes = new Uint8Array(KRP_FRAME_SIZE)
+  const frameBytes = new Uint8Array(frameSize)
   let eventOffset = 0
   let row = 0
 
@@ -258,7 +261,7 @@ export const forEachRecord = (sections: KrpzSections, onRecord: (record: KrpzRec
         }
 
         const idx = block * 64 + bit
-        if (idx >= KRP_FRAME_SIZE) {
+        if (idx >= frameSize) {
           continue
         }
 
@@ -291,7 +294,8 @@ export const parseRowMajor = (bytes: Uint8Array): { frames: KrpzFrame[]; header:
 
   const header = parseHeader(bytes)!
   const frames: KrpzFrame[] = []
-  const frameBytes = new Uint8Array(KRP_FRAME_SIZE)
+  const frameSize = header.version === 1n ? KRP_FRAME_SIZE_V1 : KRP_FRAME_SIZE
+  const frameBytes = new Uint8Array(frameSize)
   let offset = KRP_HEADER_SIZE
   let firstFrame = true
 
@@ -322,7 +326,7 @@ export const parseRowMajor = (bytes: Uint8Array): { frames: KrpzFrame[]; header:
     const mask = bytes.subarray(offset, offset + 16)
     offset += 16
 
-    for (let i = 0; i < KRP_FRAME_SIZE; i++) {
+    for (let i = 0; i < frameSize; i++) {
       const block = Math.floor(i / 8)
       const bit = i % 8
       if (mask[block] & (1 << bit)) {
