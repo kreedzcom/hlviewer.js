@@ -1,6 +1,6 @@
 {
   "name": "hlviewer-kz",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "GoldSrc map viewer with KZ KRPZ (.krpz) replay support — fork of hlviewer.js",
   "keywords": [
     "hlviewer",
